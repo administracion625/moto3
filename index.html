@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MotoControl — Inicio, Fin y Km GPS por Motorizado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Encabezado simple -->
+  <header class="bg-slate-900 text-white px-4 py-4 shadow-sm">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center">
+          MC
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight">Control de Ruta GPS</h1>
+          <p class="text-xs text-slate-400">Inicio, fin y kilometraje recorrido por motorizado</p>
+        </div>
+      </div>
+      <span id="status-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-800 text-slate-300">
+        Sin ruta activa
+      </span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-5">
+
+    <!-- Panel principal de selección e inicio/fin de ruta -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+
+      <!-- Botón para elegir nombre del motorizado -->
+      <div>
+        <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+          1. Motorizado seleccionado
+        </span>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <div>
+            <p id="selected-driver-name" class="text-base font-extrabold text-slate-900">Carlos Mendoza</p>
+            <p id="selected-driver-plate" class="text-xs text-slate-500">Placa: A1B-456</p>
+          </div>
+          <button
+            type="button"
+            id="btn-choose-driver"
+            onclick="toggleDriverPicker()"
+            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition shrink-0"
+          >
+            Elegir nombre
+          </button>
+        </div>
+
+        <!-- Lista desplegable/panel de motorizados al pulsar "Elegir nombre" -->
+        <div id="driver-picker-panel" class="hidden mt-3 rounded-xl border border-slate-200 bg-white p-3 space-y-2 shadow-sm">
+          <div id="driver-buttons-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <div class="pt-2 border-t border-slate-100 flex gap-2">
+            <input
+              type="text"
+              id="new-driver-name"
+              placeholder="Nuevo motorizado..."
+              class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+            <button
+              type="button"
+              onclick="addDriverQuick()"
+              class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold transition"
+            >
+              Agregar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones principales: Iniciar registro de ruta y Finalizar ruta -->
+      <div>
+        <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+          2. Registro de ruta con GPS
+        </span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            id="btn-start-route"
+            onclick="startRouteGps()"
+            class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-extrabold shadow-sm transition"
+          >
+            Iniciar ruta (GPS)
+          </button>
+          <button
+            type="button"
+            id="btn-end-route"
+            onclick="endRouteGps()"
+            disabled
+            class="w-full py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-extrabold shadow-sm transition"
+          >
+            Finalizar ruta
+          </button>
+        </div>
+      </div>
+
+      <!-- Datos de inicio, fin y km GPS -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+          <p class="text-xs text-slate-500 font-medium">Inicio de ruta</p>
+          <p id="live-start-time" class="text-lg font-extrabold text-slate-900 mt-1">--:--:--</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+          <p class="text-xs text-slate-500 font-medium">Fin de ruta</p>
+          <p id="live-end-time" class="text-lg font-extrabold text-slate-900 mt-1">--:--:--</p>
+        </div>
+        <div class="rounded-xl bg-slate-900 text-white p-3.5">
+          <p class="text-xs text-slate-400 font-medium">Km recorridos (GPS)</p>
+          <p id="live-gps-km" class="text-lg font-extrabold text-amber-400 mt-1">0.00 km</p>
+        </div>
+      </div>
+
+      <!-- Mensaje de estado / aviso -->
+      <div id="status-message" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:text-sm text-slate-700">
+        Elige un motorizado y pulsa <strong>Iniciar ruta (GPS)</strong> para comenzar a registrar el recorrido.
+      </div>
+    </section>
+
+    <!-- Historial de rutas registradas -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Rutas Registradas</h2>
+          <p class="text-xs text-slate-500">Hora de inicio, hora de fin y distancia GPS por motorizado</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="openReportModal('driver')"
+            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition"
+          >
+            Descargar motorizado
+          </button>
+          <button
+            type="button"
+            onclick="openReportModal('team')"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition"
+          >
+            Descargar todo el equipo
+          </button>
+          <button
+            type="button"
+            onclick="clearRoutes()"
+            class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 transition"
+          >
+            Limpiar historial
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+              <th class="py-2.5 pr-3">Motorizado</th>
+              <th class="py-2.5 px-3">Inicio</th>
+              <th class="py-2.5 px-3">Fin</th>
+              <th class="py-2.5 pl-3 text-right">Km GPS</th>
+            </tr>
+          </thead>
+          <tbody id="routes-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal con clave de acceso para descargar reportes -->
+  <div
+    id="report-auth-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="report-modal-title" class="text-base font-extrabold text-slate-900">
+            Descargar reporte
+          </h3>
+          <p id="report-modal-desc" class="text-xs text-slate-500 mt-0.5">
+            Ingresa la clave de acceso para exportar el reporte en CSV.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeReportModal()"
+          class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1 rounded-lg"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="report-driver-select-wrap" class="hidden space-y-1.5">
+        <label for="report-driver-select" class="block text-xs font-bold text-slate-700">
+          Motorizado del reporte
+        </label>
+        <select
+          id="report-driver-select"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+        ></select>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="report-access-key" class="block text-xs font-bold text-slate-700">
+          Clave de acceso
+        </label>
+        <input
+          type="password"
+          id="report-access-key"
+          placeholder="Ingresa tu clave..."
+          onkeydown="if (event.key === 'Enter') confirmReportDownload()"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+        />
+        <p class="text-[11px] text-slate-400">
+          Clave inicial por defecto: <strong class="text-slate-600">1234</strong>
+        </p>
+      </div>
+
+      <!-- Opción opcional para cambiar la clave de acceso -->
+      <div class="pt-1">
+        <button
+          type="button"
+          onclick="toggleChangeKeyBox()"
+          class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
+        >
+          Cambiar clave de acceso
+        </button>
+        <div id="change-key-box" class="hidden mt-2 flex gap-2">
+          <input
+            type="password"
+            id="new-access-key"
+            placeholder="Nueva clave (mín. 4 caracteres)"
+            class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+          />
+          <button
+            type="button"
+            onclick="updateAccessKey()"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition"
+          >
+            Guardar clave
+          </button>
+        </div>
+      </div>
+
+      <p id="report-modal-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onclick="closeReportModal()"
+          class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onclick="confirmReportDownload()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition"
+        >
+          Validar y descargar CSV
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'motocontrol_gps_simple_v1';
+    const DEFAULT_ACCESS_KEY = '1234';
+
+    const DEFAULT_DATA = {
+      drivers: [
+        { id: 'd1', name: 'Carlos Mendoza', plate: 'A1B-456' },
+        { id: 'd2', name: 'Luis Paredes', plate: 'C3D-789' },
+        { id: 'd3', name: 'Marco Quispe', plate: 'E5F-321' }
+      ],
+      selectedDriverId: 'd1',
+      accessKey: DEFAULT_ACCESS_KEY,
+      routes: []
+    };
+
+    let appData = loadData();
+    let activeRoute = null;
+    let watchId = null;
+    let pendingReportScope = 'team'; // 'driver' | 'team'
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+        return {
+          drivers: Array.isArray(parsed.drivers) && parsed.drivers.length ? parsed.drivers : structuredClone(DEFAULT_DATA.drivers),
+          selectedDriverId: parsed.selectedDriverId || 'd1',
+          accessKey: typeof parsed.accessKey === 'string' && parsed.accessKey.trim() ? parsed.accessKey : DEFAULT_ACCESS_KEY,
+          routes: Array.isArray(parsed.routes) ? parsed.routes : []
+        };
+      } catch (err) {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        setMessage('No se pudo guardar en el almacenamiento local.', 'error');
+      }
+    }
+
+    function escapeHTML(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getSelectedDriver() {
+      return appData.drivers.find((d) => d.id === appData.selectedDriverId) || appData.drivers[0];
+    }
+
+    function formatTimeHMS(dateObj = new Date()) {
+      return dateObj.toTimeString().slice(0, 8);
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function setMessage(text, tone = 'neutral') {
+      const box = document.getElementById('status-message');
+      const classes = {
+        neutral: 'rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:text-sm text-slate-700',
+        active: 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-900',
+        error: 'rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-800'
+      };
+      box.className = classes[tone] || classes.neutral;
+      box.innerHTML = text;
+    }
+
+    function toggleDriverPicker() {
+      if (activeRoute) {
+        setMessage('Finaliza la ruta actual antes de cambiar de motorizado.', 'error');
+        return;
+      }
+      const panel = document.getElementById('driver-picker-panel');
+      panel.classList.toggle('hidden');
+      renderDriverPicker();
+    }
+
+    function selectDriver(driverId) {
+      if (activeRoute) return;
+      appData.selectedDriverId = driverId;
+      saveData();
+      document.getElementById('driver-picker-panel').classList.add('hidden');
+      renderHeaderAndDriver();
+    }
+
+    function addDriverQuick() {
+      const input = document.getElementById('new-driver-name');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const newId = `d-${Date.now()}`;
+      const plateNum = String(Math.floor(100 + Math.random() * 899));
+      appData.drivers.push({
+        id: newId,
+        name,
+        plate: `M${plateNum}`
+      });
+      appData.selectedDriverId = newId;
+      input.value = '';
+      saveData();
+      document.getElementById('driver-picker-panel').classList.add('hidden');
+      renderHeaderAndDriver();
+    }
+
+    function startRouteGps() {
+      if (activeRoute) return;
+      if (!navigator.geolocation) {
+        setMessage('Este dispositivo o navegador no soporta GPS.', 'error');
+        return;
+      }
+
+      const driver = getSelectedDriver();
+      const now = new Date();
+
+      activeRoute = {
+        id: `r-${Date.now()}`,
+        driverId: driver.id,
+        driverName: driver.name,
+        startTime: formatTimeHMS(now),
+        endTime: null,
+        lastCoords: null,
+        distanceKm: 0
+      };
+
+      document.getElementById('driver-picker-panel').classList.add('hidden');
+      document.getElementById('btn-choose-driver').disabled = true;
+      document.getElementById('btn-start-route').disabled = true;
+      document.getElementById('btn-end-route').disabled = false;
+
+      document.getElementById('status-badge').textContent = 'Ruta en curso';
+      document.getElementById('status-badge').className =
+        'text-xs font-bold px-3 py-1 rounded-full bg-emerald-500 text-slate-950';
+
+      document.getElementById('live-start-time').textContent = activeRoute.startTime;
+      document.getElementById('live-end-time').textContent = '--:--:--';
+      document.getElementById('live-gps-km').textContent = '0.00 km';
+
+      setMessage(
+        `Ruta iniciada para <strong>${escapeHTML(driver.name)}</strong> a las <strong>${activeRoute.startTime}</strong>. Esperando señal GPS...`,
+        'active'
+      );
+
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (!activeRoute) return;
+          if (pos.coords.accuracy && pos.coords.accuracy > 150) return;
+
+          const { latitude, longitude } = pos.coords;
+          if (activeRoute.lastCoords) {
+            const delta = haversineKm(
+              activeRoute.lastCoords.lat,
+              activeRoute.lastCoords.lng,
+              latitude,
+              longitude
+            );
+            if (delta >= 0.005) {
+              activeRoute.distanceKm += delta;
+            }
+          }
+          activeRoute.lastCoords = { lat: latitude, lng: longitude };
+          document.getElementById('live-gps-km').textContent = `${activeRoute.distanceKm.toFixed(2)} km`;
+          setMessage(
+            `GPS activo para <strong>${escapeHTML(activeRoute.driverName)}</strong> — Recorrido actual: <strong>${activeRoute.distanceKm.toFixed(2)} km</strong>.`,
+            'active'
+          );
+        },
+        (err) => {
+          setMessage(`Error al obtener ubicación GPS: ${escapeHTML(err.message)}`, 'error');
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 3000,
+          timeout: 15000
+        }
+      );
+    }
+
+    function endRouteGps() {
+      if (!activeRoute) return;
+
+      if (watchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+
+      const endTime = formatTimeHMS(new Date());
+      const finalKm = Number(activeRoute.distanceKm.toFixed(2));
+
+      activeRoute.endTime = endTime;
+      activeRoute.distanceKm = finalKm;
+
+      appData.routes.unshift({
+        id: activeRoute.id,
+        driverName: activeRoute.driverName,
+        startTime: activeRoute.startTime,
+        endTime: activeRoute.endTime,
+        distanceKm: finalKm
+      });
+
+      document.getElementById('live-end-time').textContent = endTime;
+      document.getElementById('live-gps-km').textContent = `${finalKm.toFixed(2)} km`;
+
+      setMessage(
+        `Ruta finalizada para <strong>${escapeHTML(activeRoute.driverName)}</strong> (${activeRoute.startTime} a ${endTime}) con <strong>${finalKm.toFixed(2)} km</strong> por GPS.`
+      );
+
+      activeRoute = null;
+      saveData();
+
+      document.getElementById('btn-choose-driver').disabled = false;
+      document.getElementById('btn-start-route').disabled = false;
+      document.getElementById('btn-end-route').disabled = true;
+
+      document.getElementById('status-badge').textContent = 'Sin ruta activa';
+      document.getElementById('status-badge').className =
+        'text-xs font-bold px-3 py-1 rounded-full bg-slate-800 text-slate-300';
+
+      renderRoutesTable();
+    }
+
+    function clearRoutes() {
+      appData.routes = [];
+      saveData();
+      renderRoutesTable();
+    }
+
+    // --- Descarga de reportes protegida con clave de acceso ---
+    function openReportModal(scope) {
+      pendingReportScope = scope === 'driver' ? 'driver' : 'team';
+
+      const modal = document.getElementById('report-auth-modal');
+      const titleEl = document.getElementById('report-modal-title');
+      const descEl = document.getElementById('report-modal-desc');
+      const driverWrap = document.getElementById('report-driver-select-wrap');
+      const driverSelect = document.getElementById('report-driver-select');
+      const keyInput = document.getElementById('report-access-key');
+      const errorEl = document.getElementById('report-modal-error');
+      const changeBox = document.getElementById('change-key-box');
+
+      errorEl.classList.add('hidden');
+      errorEl.textContent = '';
+      keyInput.value = '';
+      changeBox.classList.add('hidden');
+      document.getElementById('new-access-key').value = '';
+
+      if (pendingReportScope === 'driver') {
+        titleEl.textContent = 'Descargar reporte por motorizado';
+        descEl.textContent = 'Elige el motorizado e ingresa la clave de acceso para descargar su CSV.';
+        driverWrap.classList.remove('hidden');
+
+        driverSelect.innerHTML = appData.drivers
+          .map((d) => `<option value="${escapeHTML(d.name)}">${escapeHTML(d.name)} (${escapeHTML(d.plate)})</option>`)
+          .join('');
+
+        const currentDriver = getSelectedDriver();
+        if (currentDriver) {
+          driverSelect.value = currentDriver.name;
+        }
+      } else {
+        titleEl.textContent = 'Descargar reporte de todo el equipo';
+        descEl.textContent = 'Ingresa la clave de acceso para descargar el consolidado de todo el equipo en CSV.';
+        driverWrap.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => keyInput.focus(), 50);
+    }
+
+    function closeReportModal() {
+      document.getElementById('report-auth-modal').classList.add('hidden');
+      document.getElementById('report-access-key').value = '';
+    }
+
+    function toggleChangeKeyBox() {
+      document.getElementById('change-key-box').classList.toggle('hidden');
+    }
+
+    function updateAccessKey() {
+      const errorEl = document.getElementById('report-modal-error');
+      const newKeyInput = document.getElementById('new-access-key');
+      const newKey = newKeyInput.value.trim();
+
+      if (newKey.length < 4) {
+        errorEl.textContent = 'La nueva clave debe tener al menos 4 caracteres.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      appData.accessKey = newKey;
+      saveData();
+      newKeyInput.value = '';
+      document.getElementById('change-key-box').classList.add('hidden');
+      errorEl.className = 'text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
+      errorEl.textContent = 'Clave de acceso actualizada correctamente.';
+      errorEl.classList.remove('hidden');
+    }
+
+    function csvEscape(val) {
+      const str = String(val ?? '');
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function confirmReportDownload() {
+      const keyInput = document.getElementById('report-access-key');
+      const errorEl = document.getElementById('report-modal-error');
+      const enteredKey = keyInput.value;
+
+      if (enteredKey !== appData.accessKey) {
+        errorEl.className = 'text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
+        errorEl.textContent = 'Clave de acceso incorrecta. Verifica e inténtalo de nuevo.';
+        errorEl.classList.remove('hidden');
+        keyInput.focus();
+        return;
+      }
+
+      let rowsToExport = [...appData.routes];
+      let fileSlug = 'todo_el_equipo';
+      let labelScope = 'Todo el equipo';
+
+      if (pendingReportScope === 'driver') {
+        const chosenName = document.getElementById('report-driver-select').value;
+        rowsToExport = rowsToExport.filter((r) => r.driverName === chosenName);
+        fileSlug = chosenName.toLowerCase().replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'motorizado';
+        labelScope = chosenName;
+      }
+
+      if (!rowsToExport.length) {
+        errorEl.className = 'text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2';
+        errorEl.textContent = `No hay rutas registradas para "${labelScope}" en este momento.`;
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      const totalKm = rowsToExport.reduce((acc, r) => acc + (Number(r.distanceKm) || 0), 0);
+      const header = ['Motorizado', 'Inicio de Ruta', 'Fin de Ruta', 'Km Recorridos (GPS)'].map(csvEscape).join(',');
+      const lines = rowsToExport.map((r) =>
+        [
+          r.driverName,
+          r.startTime,
+          r.endTime || '--:--:--',
+          Number(r.distanceKm || 0).toFixed(2)
+        ]
+          .map(csvEscape)
+          .join(',')
+      );
+
+      lines.push('');
+      lines.push(['Total rutas', rowsToExport.length, 'Total Km GPS', totalKm.toFixed(2)].map(csvEscape).join(','));
+
+      const csvContent = '\uFEFF' + [header, ...lines].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const today = new Date().toISOString().slice(0, 10);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `reporte_ruta_${fileSlug}_${today}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      closeReportModal();
+      setMessage(`Reporte CSV descargado para <strong>${escapeHTML(labelScope)}</strong> (${rowsToExport.length} ruta(s), ${totalKm.toFixed(2)} km).`);
+    }
+
+    function renderHeaderAndDriver() {
+      const driver = getSelectedDriver();
+      document.getElementById('selected-driver-name').textContent = driver.name;
+      document.getElementById('selected-driver-plate').textContent = `Placa: ${driver.plate}`;
+    }
+
+    function renderDriverPicker() {
+      const container = document.getElementById('driver-buttons-list');
+      container.innerHTML = appData.drivers
+        .map((drv) => {
+          const isCurrent = drv.id === appData.selectedDriverId;
+          return `
+            <button
+              type="button"
+              onclick="selectDriver('${escapeHTML(drv.id)}')"
+              class="text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition ${
+                isCurrent
+                  ? 'border-amber-500 bg-amber-50 text-slate-950'
+                  : 'border-slate-200 hover:bg-slate-50 text-slate-800'
+              }"
+            >
+              <div>${escapeHTML(drv.name)}</div>
+              <div class="text-[11px] text-slate-500 font-normal">Placa: ${escapeHTML(drv.plate)}</div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function renderRoutesTable() {
+      const tbody = document.getElementById('routes-tbody');
+      if (!appData.routes.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-6 text-center text-slate-400 text-xs sm:text-sm">
+              Aún no hay rutas registradas.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = appData.routes
+        .map(
+          (r) => `
+          <tr>
+            <td class="py-3 pr-3 font-bold text-slate-900">${escapeHTML(r.driverName)}</td>
+            <td class="py-3 px-3 text-slate-700">${escapeHTML(r.startTime)}</td>
+            <td class="py-3 px-3 text-slate-700">${escapeHTML(r.endTime || '--:--:--')}</td>
+            <td class="py-3 pl-3 text-right font-extrabold text-slate-900">${Number(r.distanceKm).toFixed(2)} km</td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHeaderAndDriver();
+      renderRoutesTable();
+    });
+  </script>
+</body>
+</html>
